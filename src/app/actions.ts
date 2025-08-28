@@ -6,6 +6,7 @@ import { analyzeSentiment } from '@/ai/flows/analyze-sentiment';
 import { mapEmotionToMusic } from '@/ai/flows/map-emotion-to-music';
 import { songs, type Song } from '@/lib/music-data';
 import { analyzeImage } from '@/ai/flows/analyze-image';
+import { moodChatbot, type ChatbotMessage } from '@/ai/flows/mood-chatbot';
 
 const textInputSchema = z.object({
   text: z.string().min(10, { message: 'Please enter a little more about how you feel.' }),
@@ -13,6 +14,13 @@ const textInputSchema = z.object({
 
 const imageInputSchema = z.object({
     imageDataUri: z.string().min(1, { message: 'Please provide an image.' }),
+});
+
+const chatInputSchema = z.object({
+  messages: z.array(z.object({
+    role: z.enum(['user', 'model']),
+    text: z.string(),
+  })),
 });
 
 export interface ActionState {
@@ -127,4 +135,19 @@ export async function getMusicRecommendationsFromImage(prevState: ActionState, f
       return { error: 'An unexpected error occurred with the AI. Please try again.' };
     }
   }
-    
+
+export async function getChatbotResponse(messages: ChatbotMessage[]): Promise<string> {
+  const validatedFields = chatInputSchema.safeParse({ messages });
+
+  if (!validatedFields.success) {
+    return 'There was an error with the chat input.';
+  }
+
+  try {
+    const response = await moodChatbot({ history: validatedFields.data.messages });
+    return response.response;
+  } catch (e) {
+    console.error(e);
+    return 'Sorry, I had trouble connecting to the AI. Please try again in a moment.';
+  }
+}
