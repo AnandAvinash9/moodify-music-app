@@ -42,7 +42,7 @@ async function recommendMusic(emotion: string, sourceEmotion?: string): Promise<
         const musicMapping = await mapEmotionToMusic({ emotion: mappedEmotion });
 
         let recommendedSongs = songs.filter(
-        song => song.genre.toLowerCase() === musicMapping.genre.toLowerCase()
+            song => song.genre.toLowerCase() === musicMapping.genre.toLowerCase()
         );
 
         if (recommendedSongs.length < 5) {
@@ -53,13 +53,13 @@ async function recommendMusic(emotion: string, sourceEmotion?: string): Promise<
         }
         
         if (recommendedSongs.length === 0) {
-        recommendedSongs = songs.filter(
-            song => song.mood.toLowerCase() === musicMapping.mood.toLowerCase()
-        );
+            recommendedSongs = songs.filter(
+                song => song.mood.toLowerCase() === musicMapping.mood.toLowerCase()
+            );
         }
         
         if (recommendedSongs.length === 0) {
-        return { error: "Couldn't find any songs for your mood. Try expressing yourself differently!" };
+            return { error: "Couldn't find any songs for your mood. Try expressing yourself differently!" };
         }
 
         const shuffled = recommendedSongs.sort(() => 0.5 - Math.random());
