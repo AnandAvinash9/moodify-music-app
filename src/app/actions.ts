@@ -8,17 +8,11 @@ import { analyzeImage } from '@/ai/flows/analyze-image';
 
 const textInputSchema = z.object({
   text: z.string().min(10, { message: 'Please enter a little more about how you feel.' }),
+  timeOfDay: z.enum(['day', 'night']),
 });
 
 const imageInputSchema = z.object({
     imageDataUri: z.string().min(1, { message: 'Please provide an image.' }),
-});
-
-const chatInputSchema = z.object({
-  messages: z.array(z.object({
-    role: z.enum(['user', 'model']),
-    text: z.string(),
-  })),
 });
 
 export interface ActionState {
@@ -42,10 +36,10 @@ const emotionMap: { [key: string]: string } = {
   chill: 'chill',
 };
 
-async function getRecommendations(emotion: string, sourceEmotion?: string): Promise<ActionState> {
+async function getRecommendations(emotion: string, sourceEmotion?: string, timeOfDay: 'day' | 'night' = 'day'): Promise<ActionState> {
     try {
         const mappedEmotion = emotionMap[emotion.toLowerCase()] || 'chill';
-        const musicRecommendation = await recommendMusic({ emotion: mappedEmotion });
+        const musicRecommendation = await recommendMusic({ emotion: mappedEmotion, timeOfDay });
 
         if (!musicRecommendation.playlist || musicRecommendation.playlist.length === 0) {
             return { error: "Couldn't find any songs for your mood. Try expressing yourself differently!" };
@@ -55,12 +49,18 @@ async function getRecommendations(emotion: string, sourceEmotion?: string): Prom
             return songs.find(s => s.title.toLowerCase() === songTitle.toLowerCase());
         }).filter((s): s is Song => s !== undefined);
 
+        let finalSongs = [...recommendedSongs];
+        if (finalSongs.length < 5) {
+            const moodSongs = songs.filter(s => s.mood.toLowerCase() === musicRecommendation.mood.toLowerCase());
+            const additionalSongs = moodSongs.filter(ms => !finalSongs.find(fs => fs.id === ms.id));
+            finalSongs.push(...additionalSongs.slice(0, 5 - finalSongs.length));
+        }
 
-        if (recommendedSongs.length === 0) {
+        if (finalSongs.length === 0) {
             return { error: "Couldn't find any songs for your mood. Try expressing yourself differently!" };
         }
 
-        const shuffled = recommendedSongs.sort(() => 0.5 - Math.random());
+        const shuffled = finalSongs.sort(() => 0.5 - Math.random());
         const selectedSongs = shuffled.slice(0, 5);
 
         return { songs: selectedSongs, genre: musicRecommendation.genre, mood: musicRecommendation.mood, emotion: sourceEmotion };
@@ -77,11 +77,12 @@ export async function getMusicRecommendations(prevState: ActionState, formData: 
 
   const validatedFields = textInputSchema.safeParse({
     text: formData.get('text'),
+    timeOfDay: formData.get('timeOfDay'),
   });
 
   if (!validatedFields.success) {
     return {
-      error: validatedFields.error.flatten().fieldErrors.text?.[0],
+      error: validatedFields.error.flatten().fieldErrors.text?.[0] || validatedFields.error.flatten().fieldErrors.timeOfDay?.[0],
     };
   }
 
@@ -95,7 +96,7 @@ export async function getMusicRecommendations(prevState: ActionState, formData: 
         }
     });
     if (!sentimentResult) return { error: 'Could not analyze sentiment.'}
-    return await getRecommendations(sentimentResult.sentiment, sentimentResult.sentiment);
+    return await getRecommendations(sentimentResult.sentiment, sentimentResult.sentiment, validatedFields.data.timeOfDay);
 
   } catch (e) {
     console.error(e);

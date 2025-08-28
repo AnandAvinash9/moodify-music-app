@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle, BarChart, Smile } from "lucide-react";
+import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle, BarChart, Smile, Sun, Moon } from "lucide-react";
 
 import { getMusicRecommendations, getMusicRecommendationsFromImage, type ActionState } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,8 @@ import { MoodifyLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { MoodAnalysis } from "@/components/mood-analysis";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 const initialState: ActionState = {
   songs: undefined,
@@ -154,7 +156,7 @@ export default function Home() {
     if (cameraCaptureFormRef.current && cameraCaptureDataUriRef.current) {
         cameraCaptureFormRef.current.reset();
         cameraCaptureDataUriRef.current.value = "";
-        cameraCaptureFormRef.current.requestSubmit();
+        imageFormAction(new FormData(cameraCaptureFormRef.current));
     }
   };
 
@@ -209,7 +211,7 @@ export default function Home() {
                 </TabsList>
 
                 <TabsContent value="text" className="mt-6">
-                  <form action={textFormAction} className="flex flex-col gap-4">
+                  <form action={textFormAction} className="flex flex-col gap-6">
                     <div className="flex flex-col gap-2">
                        <label htmlFor="mood-text" className="text-sm font-medium">How are you feeling right now?</label>
                       <Textarea
@@ -221,6 +223,21 @@ export default function Home() {
                         minLength={10}
                         disabled={isPending}
                       />
+                    </div>
+                     <div className="flex flex-col gap-2">
+                        <Label className="text-sm font-medium">What time of day is it?</Label>
+                        <RadioGroup name="timeOfDay" defaultValue="day" className="flex gap-4">
+                            <Label htmlFor="day" className="flex cursor-pointer items-center gap-2 rounded-md border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                                <RadioGroupItem value="day" id="day" />
+                                <Sun className="h-5 w-5" />
+                                <span>Day</span>
+                            </Label>
+                            <Label htmlFor="night" className="flex cursor-pointer items-center gap-2 rounded-md border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+                                <RadioGroupItem value="night" id="night" />
+                                <Moon className="h-5 w-5" />
+                                <span>Night</span>
+                            </Label>
+                        </RadioGroup>
                     </div>
                     <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
                       <p className="text-sm text-destructive min-h-[20px] text-center md:text-left">
@@ -267,7 +284,7 @@ export default function Home() {
                                 Capture Mood
                             </Button>
                         )}
-                        {(capturedImage || imageState.error) && !isImagePending && (
+                        {(state.songs || imageState.error) && !isImagePending && (
                             <Button size="lg" variant="outline" onClick={handleRetake}>
                                 <RefreshCw className="mr-2 h-5 w-5" />
                                 Retake
