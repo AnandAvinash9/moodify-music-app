@@ -24,6 +24,12 @@ const chartConfig = {
   acoustic: { label: "Acoustic", color: "hsl(var(--chart-3))" },
   funk: { label: "Funk", color: "hsl(var(--chart-4))" },
   experimental: { label: "Experimental", color: "hsl(var(--chart-5))" },
+  jazz: { label: "Jazz", color: "hsl(var(--chart-1))" },
+  "new age": { label: "New Age", color: "hsl(var(--chart-2))" },
+  soundtrack: { label: "Soundtrack", color: "hsl(var(--chart-3))" },
+  "hip-hop": { label: "Hip-Hop", color: "hsl(var(--chart-4))" },
+  metal: { label: "Metal", color: "hsl(var(--chart-5))" },
+  synthwave: { label: "Synthwave", color: "hsl(var(--chart-1))" },
 }
 
 export function MoodAnalysis({ songs }: MoodAnalysisProps) {
@@ -89,8 +95,8 @@ export function MoodAnalysis({ songs }: MoodAnalysisProps) {
                     cx="50%"
                     cy="50%"
                     outerRadius={80}
-                    innerRadius={60}
-                    paddingAngle={5}
+                    innerRadius={50}
+                    paddingAngle={2}
                 >
                     {genreData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
