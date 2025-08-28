@@ -24,7 +24,7 @@ export function RecommendationSkeleton() {
         <Skeleton className="mt-2 h-5 w-3/4" />
       </div>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {[...Array(8)].map((_, i) => (
+        {[...Array(5)].map((_, i) => (
           <SongSkeletonCard key={i} />
         ))}
       </div>

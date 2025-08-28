@@ -1,8 +1,9 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { Song } from "@/lib/music-data";
-import { Music4 } from "lucide-react";
+import { Youtube, Music } from "lucide-react";
 
 export function SongCard({ song }: { song: Song }) {
   return (
@@ -25,10 +26,18 @@ export function SongCard({ song }: { song: Song }) {
           <p className="text-sm text-muted-foreground">{song.artist}</p>
         </div>
       </CardContent>
-      <CardFooter className="p-4 pt-0">
-        <Button variant="outline" className="w-full">
-          <Music4 className="mr-2 h-4 w-4" />
-          Preview
+      <CardFooter className="flex gap-2 p-4 pt-0">
+        <Button asChild variant="outline" className="w-full">
+          <Link href={song.youtubeUrl} target="_blank">
+            <Youtube className="mr-2 h-4 w-4" />
+            YouTube
+          </Link>
+        </Button>
+        <Button asChild variant="outline" className="w-full">
+          <Link href={song.spotifyUrl} target="_blank">
+            <Music className="mr-2 h-4 w-4" />
+            Spotify
+          </Link>
         </Button>
       </CardFooter>
     </Card>

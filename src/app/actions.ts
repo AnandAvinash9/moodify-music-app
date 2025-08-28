@@ -44,7 +44,7 @@ async function recommendMusic(emotion: string): Promise<ActionState> {
         song => song.genre.toLowerCase() === musicMapping.genre.toLowerCase()
         );
 
-        if (recommendedSongs.length < 6) {
+        if (recommendedSongs.length < 5) {
             const moodSongs = songs.filter(
                 song => song.mood.toLowerCase() === musicMapping.mood.toLowerCase() && !recommendedSongs.find(rs => rs.id === song.id)
             );
@@ -62,7 +62,7 @@ async function recommendMusic(emotion: string): Promise<ActionState> {
         }
 
         const shuffled = recommendedSongs.sort(() => 0.5 - Math.random());
-        const selectedSongs = shuffled.slice(0, 8);
+        const selectedSongs = shuffled.slice(0, 5);
 
         return { songs: selectedSongs, genre: musicMapping.genre, mood: musicMapping.mood };
 
@@ -119,3 +119,4 @@ export async function getMusicRecommendationsFromImage(prevState: ActionState, f
       return { error: 'An unexpected error occurred with the AI. Please try again.' };
     }
   }
+
