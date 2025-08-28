@@ -47,9 +47,11 @@ export default function Home() {
   const { toast } = useToast();
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const imageFormRef = useRef<HTMLFormElement>(null);
+  const imageUploadFormRef = useRef<HTMLFormElement>(null);
+  const cameraCaptureFormRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const imageDataUriRef = useRef<HTMLInputElement>(null);
+  const imageUploadDataUriRef = useRef<HTMLInputElement>(null);
+  const cameraCaptureDataUriRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (activeTab === "camera" && hasCameraPermission === null) {
@@ -77,7 +79,7 @@ export default function Home() {
   };
 
   const handleCapture = () => {
-    if (videoRef.current && imageFormRef.current && imageDataUriRef.current) {
+    if (videoRef.current && cameraCaptureFormRef.current && cameraCaptureDataUriRef.current) {
       const canvas = document.createElement("canvas");
       canvas.width = videoRef.current.videoWidth;
       canvas.height = videoRef.current.videoHeight;
@@ -86,21 +88,21 @@ export default function Home() {
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUri = canvas.toDataURL("image/jpeg");
         
-        imageDataUriRef.current.value = dataUri;
-        imageFormRef.current.requestSubmit();
+        cameraCaptureDataUriRef.current.value = dataUri;
+        cameraCaptureFormRef.current.requestSubmit();
       }
     }
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && imageFormRef.current && imageDataUriRef.current) {
+    if (file && imageUploadFormRef.current && imageUploadDataUriRef.current) {
       const reader = new FileReader();
       reader.onloadend = () => {
         const dataUri = reader.result as string;
         setImagePreview(dataUri);
-        imageDataUriRef.current.value = dataUri;
-        imageFormRef.current.requestSubmit();
+        imageUploadDataUriRef.current.value = dataUri;
+        imageUploadFormRef.current.requestSubmit();
       };
       reader.readAsDataURL(file);
     }
@@ -199,12 +201,15 @@ export default function Home() {
                             )}
                         </Button>
                     </div>
+                     <form ref={cameraCaptureFormRef} action={imageFormAction} className="hidden">
+                        <input type="hidden" name="imageDataUri" ref={cameraCaptureDataUriRef} />
+                    </form>
                 </TabsContent>
 
                 <TabsContent value="image" className="mt-6">
-                    <form ref={imageFormRef} action={imageFormAction} className="flex flex-col items-center gap-4">
+                    <form ref={imageUploadFormRef} action={imageFormAction} className="flex flex-col items-center gap-4">
                     <input type="file" name="imageFile" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
-                    <input type="hidden" name="imageDataUri" ref={imageDataUriRef} />
+                    <input type="hidden" name="imageDataUri" ref={imageUploadDataUriRef} />
                     <div 
                         className="w-full max-w-md aspect-video bg-muted rounded-md flex items-center justify-center cursor-pointer border-2 border-dashed"
                         onClick={() => fileInputRef.current?.click()}
