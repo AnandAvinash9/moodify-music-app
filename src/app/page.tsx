@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
-import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2 } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle } from "lucide-react";
 
-import { getMusicRecommendations, type ActionState } from "@/app/actions";
+import { getMusicRecommendations, getMusicRecommendationsFromImage, type ActionState } from "@/app/actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,6 +11,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { SongCard } from "@/components/song-card";
 import { RecommendationSkeleton } from "@/components/loading-skeletons";
 import { MoodifyLogo } from "@/components/icons";
+import { useToast } from "@/hooks/use-toast";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import Image from "next/image";
 
 const initialState: ActionState = {
   songs: undefined,
@@ -19,20 +22,91 @@ const initialState: ActionState = {
   mood: undefined,
 };
 
-function SubmitButton() {
-  return (
-    <Button type="submit" size="lg" className="w-full md:w-auto">
-      <Wand2 className="mr-2 h-5 w-5" />
-      Generate Playlist
-    </Button>
-  );
-}
+function SubmitButton({ isPending }: { isPending: boolean }) {
+    const Icon = isPending ? Loader2 : Wand2;
+    const text = isPending ? "Generating..." : "Generate Playlist";
+    return (
+      <Button type="submit" size="lg" className="w-full md:w-auto" disabled={isPending}>
+        <Icon className={`mr-2 h-5 w-5 ${isPending ? 'animate-spin' : ''}`} />
+        {text}
+      </Button>
+    );
+  }
 
 export default function Home() {
-  const [state, formAction, isPending] = useActionState(
-    getMusicRecommendations,
-    initialState
-  );
+  const [textState, textFormAction, isTextPending] = useActionState(getMusicRecommendations, initialState);
+  const [imageState, imageFormAction, isImagePending] = useActionState(getMusicRecommendationsFromImage, initialState);
+  
+  const isPending = isTextPending || isImagePending;
+  const state = textState.songs || textState.error ? textState : imageState;
+
+  const [activeTab, setActiveTab] = useState("text");
+
+  const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const { toast } = useToast();
+
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const imageFormRef = useRef<HTMLFormElement>(null);
+  const cameraFormRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (activeTab === "camera" && hasCameraPermission === null) {
+      getCameraPermission();
+    }
+  }, [activeTab]);
+
+  const getCameraPermission = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+      setHasCameraPermission(true);
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (error) {
+      console.error("Error accessing camera:", error);
+      setHasCameraPermission(false);
+      toast({
+        variant: "destructive",
+        title: "Camera Access Denied",
+        description: "Please enable camera permissions in your browser settings to use this feature.",
+      });
+    }
+  };
+
+  const handleCapture = () => {
+    if (videoRef.current) {
+      const canvas = document.createElement("canvas");
+      canvas.width = videoRef.current.videoWidth;
+      canvas.height = videoRef.current.videoHeight;
+      const context = canvas.getContext("2d");
+      if (context) {
+        context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+        const dataUri = canvas.toDataURL("image/jpeg");
+        
+        const formData = new FormData();
+        formData.append('imageDataUri', dataUri);
+        imageFormAction(formData);
+      }
+    }
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const dataUri = reader.result as string;
+        setImagePreview(dataUri);
+        const formData = new FormData();
+        formData.append('imageDataUri', dataUri);
+        imageFormAction(formData);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className="flex min-h-screen w-full flex-col items-center bg-background text-foreground">
@@ -54,23 +128,24 @@ export default function Home() {
         <div className="flex flex-col gap-8">
           <Card className="overflow-hidden shadow-lg">
             <CardContent className="p-6">
-              <Tabs defaultValue="text">
+              <Tabs defaultValue="text" onValueChange={setActiveTab}>
                 <TabsList className="grid w-full grid-cols-3">
                   <TabsTrigger value="text">
                     <Music className="mr-2 h-4 w-4" />
                     Text
                   </TabsTrigger>
-                  <TabsTrigger value="camera" disabled>
+                  <TabsTrigger value="camera">
                     <Camera className="mr-2 h-4 w-4" />
                     Camera
                   </TabsTrigger>
-                  <TabsTrigger value="image" disabled>
+                  <TabsTrigger value="image">
                     <FileImage className="mr-2 h-4 w-4" />
                     Image
                   </TabsTrigger>
                 </TabsList>
+
                 <TabsContent value="text" className="mt-6">
-                  <form action={formAction} className="flex flex-col gap-4">
+                  <form action={textFormAction} className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
                        <label htmlFor="mood-text" className="text-sm font-medium">How are you feeling right now?</label>
                       <Textarea
@@ -85,20 +160,71 @@ export default function Home() {
                     </div>
                     <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
                       <p className="text-sm text-destructive min-h-[20px] text-center md:text-left">
-                         {state.error}
+                         {textState.error}
                       </p>
                       <div className="w-full md:w-auto">
-                        {isPending ? (
-                           <Button size="lg" disabled className="w-full md:w-auto">
-                            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                            Generating...
-                          </Button>
-                        ) : (
-                          <SubmitButton />
-                        )}
+                        <SubmitButton isPending={isTextPending} />
                       </div>
                     </div>
                   </form>
+                </TabsContent>
+
+                <TabsContent value="camera" className="mt-6">
+                    <div className="flex flex-col items-center gap-4">
+                        <div className="relative w-full max-w-md aspect-video bg-muted rounded-md overflow-hidden">
+                            <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                            {hasCameraPermission === false && (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50">
+                                    <AlertCircle className="h-12 w-12 text-destructive" />
+                                    <p className="mt-2 text-center text-white">Camera access is required.</p>
+                                    <Button onClick={getCameraPermission} variant="secondary" className="mt-4">
+                                        <RefreshCw className="mr-2 h-4 w-4" />
+                                        Try Again
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
+                        <p className="text-sm text-destructive min-h-[20px] text-center md:text-left">
+                            {imageState.error}
+                        </p>
+                        <Button size="lg" onClick={handleCapture} disabled={isImagePending || !hasCameraPermission}>
+                            {isImagePending ? (
+                                <>
+                                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                    Analyzing...
+                                </>
+                            ) : (
+                                <>
+                                    <Camera className="mr-2 h-5 w-5" />
+                                    Capture Mood
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="image" className="mt-6">
+                    <form ref={imageFormRef} action={imageFormAction} className="flex flex-col items-center gap-4">
+                    <input type="file" name="image" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+                    <div 
+                        className="w-full max-w-md aspect-video bg-muted rounded-md flex items-center justify-center cursor-pointer border-2 border-dashed"
+                        onClick={() => fileInputRef.current?.click()}
+                    >
+                        {imagePreview ? (
+                            <Image src={imagePreview} alt="Image preview" width={400} height={225} className="object-cover w-full h-full rounded-md" />
+                        ) : (
+                            <div className="text-center text-muted-foreground">
+                                <Upload className="mx-auto h-12 w-12" />
+                                <p className="mt-2">Click to upload an image</p>
+                                <p className="text-xs">Show us your face to get a playlist</p>
+                            </div>
+                        )}
+                    </div>
+                    <p className="text-sm text-destructive min-h-[20px] text-center md:text-left">
+                        {imageState.error}
+                    </p>
+                    <SubmitButton isPending={isImagePending} />
+                    </form>
                 </TabsContent>
               </Tabs>
             </CardContent>
