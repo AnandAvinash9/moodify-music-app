@@ -74,7 +74,11 @@ export function MoodAnalysis({ songs }: MoodAnalysisProps) {
                 cursor={false}
                 content={<ChartTooltipContent indicator="line" />}
               />
-              <Bar dataKey="count" fill="var(--color-primary)" radius={4} />
+              <Bar dataKey="count" radius={4}>
+                {moodData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Bar>
             </BarChart>
           </ChartContainer>
         </CardContent>
