@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle, BarChart } from "lucide-react";
+import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle, BarChart, Smile } from "lucide-react";
 
 import { getMusicRecommendations, getMusicRecommendationsFromImage, type ActionState } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ const initialState: ActionState = {
   error: undefined,
   genre: undefined,
   mood: undefined,
+  emotion: undefined,
 };
 
 const moodEmojis: { [key: string]: string } = {
@@ -31,6 +32,10 @@ const moodEmojis: { [key: string]: string } = {
     sad: "😢",
     peaceful: "🕊️",
     neutral: "😐",
+    angry: "😠",
+    surprised: "😮",
+    positive: "👍",
+    negative: "👎",
 };
 
 function SubmitButton({ isPending }: { isPending: boolean }) {
@@ -41,6 +46,19 @@ function SubmitButton({ isPending }: { isPending: boolean }) {
         <Icon className={`mr-2 h-5 w-5 ${isPending ? 'animate-spin' : ''}`} />
         {text}
       </Button>
+    );
+  }
+
+function EmotionStatusBar({ emotion }: { emotion: string }) {
+    const emoji = moodEmojis[emotion.toLowerCase()] || "🤔";
+    return (
+      <div className="flex items-center justify-center gap-4 rounded-lg border bg-card p-4 shadow-sm">
+        <div className="text-3xl">{emoji}</div>
+        <div>
+          <p className="text-sm text-muted-foreground">Detected Emotion</p>
+          <p className="text-lg font-bold capitalize">{emotion}</p>
+        </div>
+      </div>
     );
   }
 
@@ -82,7 +100,8 @@ export default function Home() {
         setCapturedImage(null);
         setImagePreview(null);
     }
-  }, [textState.songs, textState.error]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.songs]);
 
   const stopCameraStream = () => {
     if (videoRef.current && videoRef.current.srcObject) {
@@ -132,7 +151,7 @@ export default function Home() {
   const handleRetake = () => {
     setCapturedImage(null);
     setHasCameraPermission(null);
-    if (cameraCaptureFormRef.current) {
+    if (cameraCaptureFormRef.current && cameraCaptureDataUriRef.current) {
         cameraCaptureFormRef.current.reset();
         cameraCaptureDataUriRef.current.value = "";
         cameraCaptureFormRef.current.requestSubmit();
@@ -302,6 +321,7 @@ export default function Home() {
                 <RecommendationSkeleton />
               ) : state.songs ? (
                 <div className="flex flex-col gap-4">
+                  {state.emotion && <EmotionStatusBar emotion={state.emotion} />}
                   <div>
                     <h2 className="text-2xl font-headline font-bold">Your AI-curated playlist</h2>
                     <p className="text-muted-foreground flex items-center gap-2">

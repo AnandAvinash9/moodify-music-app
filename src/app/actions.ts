@@ -20,6 +20,7 @@ export interface ActionState {
   error?: string;
   genre?: string;
   mood?: string;
+  emotion?: string;
 }
 
 const emotionMap: { [key: string]: string } = {
@@ -35,7 +36,7 @@ const emotionMap: { [key: string]: string } = {
   chill: 'chill',
 };
 
-async function recommendMusic(emotion: string): Promise<ActionState> {
+async function recommendMusic(emotion: string, sourceEmotion?: string): Promise<ActionState> {
     try {
         const mappedEmotion = emotionMap[emotion.toLowerCase()] || 'chill';
         const musicMapping = await mapEmotionToMusic({ emotion: mappedEmotion });
@@ -64,7 +65,7 @@ async function recommendMusic(emotion: string): Promise<ActionState> {
         const shuffled = recommendedSongs.sort(() => 0.5 - Math.random());
         const selectedSongs = shuffled.slice(0, 5);
 
-        return { songs: selectedSongs, genre: musicMapping.genre, mood: musicMapping.mood };
+        return { songs: selectedSongs, genre: musicMapping.genre, mood: musicMapping.mood, emotion: sourceEmotion };
 
     } catch (e) {
         console.error(e);
@@ -88,7 +89,7 @@ export async function getMusicRecommendations(prevState: ActionState, formData: 
 
   try {
     const sentimentResult = await analyzeSentiment({ text: validatedFields.data.text });
-    return await recommendMusic(sentimentResult.sentiment);
+    return await recommendMusic(sentimentResult.sentiment, sentimentResult.sentiment);
 
   } catch (e) {
     console.error(e);
@@ -101,7 +102,7 @@ export async function getMusicRecommendationsFromImage(prevState: ActionState, f
 
     // If the form is submitted without an image URI, just return the initial state.
     if (!imageDataUri) {
-        return { songs: undefined, error: undefined, genre: undefined, mood: undefined };
+        return { songs: undefined, error: undefined, genre: undefined, mood: undefined, emotion: undefined };
     }
 
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -119,7 +120,7 @@ export async function getMusicRecommendationsFromImage(prevState: ActionState, f
   
     try {
       const imageAnalysisResult = await analyzeImage({ photoDataUri: validatedFields.data.imageDataUri });
-      return await recommendMusic(imageAnalysisResult.emotion);
+      return await recommendMusic(imageAnalysisResult.emotion, imageAnalysisResult.emotion);
   
     } catch (e) {
       console.error(e);
