@@ -12,7 +12,6 @@ import { SongCard } from "@/components/song-card";
 import { RecommendationSkeleton } from "@/components/loading-skeletons";
 import { MoodifyLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Image from "next/image";
 
 const initialState: ActionState = {
@@ -20,6 +19,17 @@ const initialState: ActionState = {
   error: undefined,
   genre: undefined,
   mood: undefined,
+};
+
+const moodEmojis: { [key: string]: string } = {
+    upbeat: "😄",
+    happy: "😊",
+    energetic: "⚡️",
+    chill: "😌",
+    calm: "🧘",
+    sad: "😢",
+    peaceful: "🕊️",
+    neutral: "😐",
 };
 
 function SubmitButton({ isPending }: { isPending: boolean }) {
@@ -227,11 +237,17 @@ export default function Home() {
                     <p className="text-sm text-destructive min-h-[20px] text-center md:text-left">
                         {imageState.error}
                     </p>
-                    {imagePreview && (
+                    {imagePreview && !isImagePending && (
+                         <Button size="lg" onClick={() => imageUploadFormRef.current?.requestSubmit()} disabled={isImagePending} className="w-full md:w-auto">
+                            <Wand2 className="mr-2 h-5 w-5" />
+                            Generate Playlist
+                         </Button>
+                    )}
+                    {isImagePending && (
                         <div className="w-full md:w-auto">
-                            <Button size="lg" className="w-full md:w-auto" disabled={isImagePending}>
-                                <Loader2 className={`mr-2 h-5 w-5 ${isImagePending ? 'animate-spin' : 'hidden'}`} />
-                                {isImagePending ? "Analyzing..." : "Waiting for file..."}
+                            <Button size="lg" className="w-full md:w-auto" disabled>
+                                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                Analyzing...
                             </Button>
                         </div>
                     )}
@@ -249,10 +265,11 @@ export default function Home() {
                 <div className="flex flex-col gap-4">
                   <div>
                     <h2 className="text-2xl font-headline font-bold">Your AI-curated playlist</h2>
-                    <p className="text-muted-foreground">
+                    <p className="text-muted-foreground flex items-center gap-2">
                       Based on your mood, we think you&apos;ll like this selection of{" "}
                       <span className="font-semibold text-primary">{state.genre}</span>{" "}
                       and <span className="font-semibold text-accent">{state.mood}</span> music.
+                      {state.mood && <span className="text-xl">{moodEmojis[state.mood.toLowerCase()]}</span>}
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
