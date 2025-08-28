@@ -132,10 +132,11 @@ export default function Home() {
   const handleRetake = () => {
     setCapturedImage(null);
     setHasCameraPermission(null);
-    // This is a bit of a trick to reset the useActionState
-    // by submitting an empty form which will clear the previous state.
-    cameraCaptureFormRef.current?.reset();
-    imageFormAction(new FormData());
+    if (cameraCaptureFormRef.current) {
+        cameraCaptureFormRef.current.reset();
+        cameraCaptureDataUriRef.current.value = "";
+        cameraCaptureFormRef.current.requestSubmit();
+    }
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -343,5 +344,3 @@ export default function Home() {
     </div>
   );
 }
-
-    
