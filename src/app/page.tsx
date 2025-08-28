@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle, BarChart, Smile, MessageCircle } from "lucide-react";
+import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle, BarChart, Smile } from "lucide-react";
 
 import { getMusicRecommendations, getMusicRecommendationsFromImage, type ActionState } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,6 @@ import { MoodifyLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { MoodAnalysis } from "@/components/mood-analysis";
-import { Chatbot } from "@/components/chatbot";
 
 const initialState: ActionState = {
   songs: undefined,
@@ -85,8 +84,6 @@ export default function Home() {
   const imageUploadDataUriRef = useRef<HTMLInputElement>(null);
   const cameraCaptureDataUriRef = useRef<HTMLInputElement>(null);
   
-  const [isChatbotOpen, setIsChatbotOpen] = useState(false);
-
   useEffect(() => {
     if (activeTab === "camera" && hasCameraPermission === null && !capturedImage) {
       getCameraPermission();
@@ -365,18 +362,6 @@ export default function Home() {
         </div>
       </main>
 
-       <div className="fixed bottom-6 right-6 z-50">
-          <Button
-            size="icon"
-            className="rounded-full w-14 h-14 shadow-lg"
-            onClick={() => setIsChatbotOpen(true)}
-          >
-            <MessageCircle className="w-7 h-7" />
-            <span className="sr-only">Open Chatbot</span>
-          </Button>
-        </div>
-
-      <Chatbot isOpen={isChatbotOpen} onOpenChange={setIsChatbotOpen} />
     </div>
   );
 }
