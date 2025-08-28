@@ -97,15 +97,16 @@ export async function getMusicRecommendations(prevState: ActionState, formData: 
 }
 
 export async function getMusicRecommendationsFromImage(prevState: ActionState, formData: FormData): Promise<ActionState> {
-    await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate network latency
+    await new Promise(resolve => setTimeout(resolve, 1000));
   
     const validatedFields = imageInputSchema.safeParse({
       imageDataUri: formData.get('imageDataUri'),
     });
   
     if (!validatedFields.success) {
+        const errorMessage = validatedFields.error.flatten().fieldErrors.imageDataUri?.[0] || 'An unknown error occurred.';
       return {
-        error: validatedFields.error.flatten().fieldErrors.imageDataUri?.[0],
+        error: errorMessage,
       };
     }
   
@@ -118,4 +119,3 @@ export async function getMusicRecommendationsFromImage(prevState: ActionState, f
       return { error: 'An unexpected error occurred with the AI. Please try again.' };
     }
   }
-

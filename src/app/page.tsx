@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle } from "lucide-react";
 
 import { getMusicRecommendations, getMusicRecommendationsFromImage, type ActionState } from "@/app/actions";
@@ -48,6 +48,7 @@ export default function Home() {
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const imageFormRef = useRef<HTMLFormElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (activeTab === "camera" && hasCameraPermission === null) {
@@ -84,7 +85,7 @@ export default function Home() {
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUri = canvas.toDataURL("image/jpeg");
         
-        const formData = new FormData(imageFormRef.current);
+        const formData = new FormData();
         formData.set('imageDataUri', dataUri);
         imageFormAction(formData);
       }
@@ -98,15 +99,36 @@ export default function Home() {
       reader.onloadend = () => {
         const dataUri = reader.result as string;
         setImagePreview(dataUri);
-        const formData = new FormData(imageFormRef.current);
-        formData.set('imageDataUri', dataUri);
-        imageFormAction(formData);
+        // We now submit the form, which will trigger the action correctly.
+        imageFormRef.current?.requestSubmit();
       };
       reader.readAsDataURL(file);
     }
   };
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const onImageFormAction = (formData: FormData) => {
+    const fileInput = fileInputRef.current;
+    const imageForm = imageFormRef.current;
+  
+    if (!fileInput || !imageForm) return;
+  
+    const file = fileInput.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const dataUri = reader.result as string;
+        const newFormData = new FormData(imageForm);
+        newFormData.set('imageDataUri', dataUri);
+        imageFormAction(newFormData);
+      };
+      reader.readAsDataURL(file);
+    } else {
+        const imageDataUri = formData.get('imageDataUri') as string;
+        if (imageDataUri) {
+            imageFormAction(formData);
+        }
+    }
+  };
 
   return (
     <div className="flex min-h-screen w-full flex-col items-center bg-background text-foreground">
@@ -204,7 +226,7 @@ export default function Home() {
                 </TabsContent>
 
                 <TabsContent value="image" className="mt-6">
-                    <form ref={imageFormRef} action={imageFormAction} className="flex flex-col items-center gap-4">
+                    <form ref={imageFormRef} action={onImageFormAction} className="flex flex-col items-center gap-4">
                     <input type="file" name="imageFile" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
                     <input type="hidden" name="imageDataUri" />
                     <div 
