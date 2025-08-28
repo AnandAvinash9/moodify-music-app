@@ -97,10 +97,17 @@ export async function getMusicRecommendations(prevState: ActionState, formData: 
 }
 
 export async function getMusicRecommendationsFromImage(prevState: ActionState, formData: FormData): Promise<ActionState> {
+    const imageDataUri = formData.get('imageDataUri');
+
+    // If the form is submitted without an image URI, just return the initial state.
+    if (!imageDataUri) {
+        return { songs: undefined, error: undefined, genre: undefined, mood: undefined };
+    }
+
     await new Promise(resolve => setTimeout(resolve, 1000));
   
     const validatedFields = imageInputSchema.safeParse({
-      imageDataUri: formData.get('imageDataUri'),
+      imageDataUri: imageDataUri,
     });
   
     if (!validatedFields.success) {
@@ -119,4 +126,4 @@ export async function getMusicRecommendationsFromImage(prevState: ActionState, f
       return { error: 'An unexpected error occurred with the AI. Please try again.' };
     }
   }
-
+    

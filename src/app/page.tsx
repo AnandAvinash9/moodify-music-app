@@ -77,11 +77,12 @@ export default function Home() {
     if (!state.songs) {
       setShowAnalysis(false);
     }
-    if (state.songs || state.error) {
+    // Only clear image previews if we get a result from the text input
+    if (textState.songs || textState.error) {
         setCapturedImage(null);
         setImagePreview(null);
     }
-  }, [state.songs, state.error]);
+  }, [textState.songs, textState.error]);
 
   const stopCameraStream = () => {
     if (videoRef.current && videoRef.current.srcObject) {
@@ -131,6 +132,10 @@ export default function Home() {
   const handleRetake = () => {
     setCapturedImage(null);
     setHasCameraPermission(null);
+    // This is a bit of a trick to reset the useActionState
+    // by submitting an empty form which will clear the previous state.
+    cameraCaptureFormRef.current?.reset();
+    imageFormAction(new FormData());
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -141,6 +146,7 @@ export default function Home() {
         const dataUri = reader.result as string;
         setImagePreview(dataUri);
         imageUploadDataUriRef.current.value = dataUri;
+        imageUploadFormRef.current?.requestSubmit();
       };
       reader.readAsDataURL(file);
     }
@@ -211,7 +217,7 @@ export default function Home() {
                     <div className="flex flex-col items-center gap-4">
                         <div className="relative w-full max-w-md aspect-video bg-muted rounded-md overflow-hidden">
                             {capturedImage ? (
-                                <Image src={capturedImage} alt="Captured mood" layout="fill" objectFit="cover" />
+                                <Image src={capturedImage} alt="Captured mood" fill objectFit="cover" />
                             ) : (
                                 <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
                             )}
@@ -230,14 +236,12 @@ export default function Home() {
                             {imageState.error}
                         </p>
                         <div className="flex gap-4">
-                        {capturedImage || isImagePending ? (
-                            isImagePending && (
-                                <Button size="lg" disabled>
-                                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                                    Analyzing...
-                                </Button>
-                            )
-                        ) : (
+                        {capturedImage && isImagePending ? (
+                             <Button size="lg" disabled>
+                                <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                Analyzing...
+                            </Button>
+                        ) : capturedImage ? null : (
                             <Button size="lg" onClick={handleCapture} disabled={isImagePending || !hasCameraPermission}>
                                 <Camera className="mr-2 h-5 w-5" />
                                 Capture Mood
@@ -277,12 +281,6 @@ export default function Home() {
                     <p className="text-sm text-destructive min-h-[20px] text-center md:text-left">
                         {imageState.error}
                     </p>
-                    {imagePreview && !isImagePending && (
-                         <Button size="lg" onClick={() => imageUploadFormRef.current?.requestSubmit()} disabled={isImagePending} className="w-full md:w-auto">
-                            <Wand2 className="mr-2 h-5 w-5" />
-                            Generate Playlist
-                         </Button>
-                    )}
                     {isImagePending && imagePreview && (
                         <div className="w-full md:w-auto">
                             <Button size="lg" className="w-full md:w-auto" disabled>
@@ -345,3 +343,5 @@ export default function Home() {
     </div>
   );
 }
+
+    
