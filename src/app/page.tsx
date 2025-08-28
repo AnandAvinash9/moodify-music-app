@@ -48,12 +48,12 @@ export default function Home() {
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const imageFormRef = useRef<HTMLFormElement>(null);
-  const cameraFormRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (activeTab === "camera" && hasCameraPermission === null) {
       getCameraPermission();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
 
   const getCameraPermission = async () => {
@@ -75,7 +75,7 @@ export default function Home() {
   };
 
   const handleCapture = () => {
-    if (videoRef.current) {
+    if (videoRef.current && imageFormRef.current) {
       const canvas = document.createElement("canvas");
       canvas.width = videoRef.current.videoWidth;
       canvas.height = videoRef.current.videoHeight;
@@ -84,8 +84,8 @@ export default function Home() {
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUri = canvas.toDataURL("image/jpeg");
         
-        const formData = new FormData();
-        formData.append('imageDataUri', dataUri);
+        const formData = new FormData(imageFormRef.current);
+        formData.set('imageDataUri', dataUri);
         imageFormAction(formData);
       }
     }
@@ -93,13 +93,13 @@ export default function Home() {
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
+    if (file && imageFormRef.current) {
       const reader = new FileReader();
       reader.onloadend = () => {
         const dataUri = reader.result as string;
         setImagePreview(dataUri);
-        const formData = new FormData();
-        formData.append('imageDataUri', dataUri);
+        const formData = new FormData(imageFormRef.current);
+        formData.set('imageDataUri', dataUri);
         imageFormAction(formData);
       };
       reader.readAsDataURL(file);
@@ -205,7 +205,8 @@ export default function Home() {
 
                 <TabsContent value="image" className="mt-6">
                     <form ref={imageFormRef} action={imageFormAction} className="flex flex-col items-center gap-4">
-                    <input type="file" name="image" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+                    <input type="file" name="imageFile" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
+                    <input type="hidden" name="imageDataUri" />
                     <div 
                         className="w-full max-w-md aspect-video bg-muted rounded-md flex items-center justify-center cursor-pointer border-2 border-dashed"
                         onClick={() => fileInputRef.current?.click()}
@@ -223,7 +224,9 @@ export default function Home() {
                     <p className="text-sm text-destructive min-h-[20px] text-center md:text-left">
                         {imageState.error}
                     </p>
-                    <SubmitButton isPending={isImagePending} />
+                    {imagePreview && (
+                        <SubmitButton isPending={isImagePending} />
+                    )}
                     </form>
                 </TabsContent>
               </Tabs>
