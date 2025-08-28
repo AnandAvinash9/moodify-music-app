@@ -16,6 +16,7 @@ import Image from "next/image";
 import { MoodAnalysis } from "@/components/mood-analysis";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const initialState: ActionState = {
   songs: undefined,
@@ -156,7 +157,7 @@ export default function Home() {
     if (cameraCaptureFormRef.current && cameraCaptureDataUriRef.current) {
         cameraCaptureFormRef.current.reset();
         cameraCaptureDataUriRef.current.value = "";
-        imageFormAction(new FormData(cameraCaptureFormRef.current));
+        cameraCaptureFormRef.current.requestSubmit();
     }
   };
 
@@ -177,16 +178,19 @@ export default function Home() {
   return (
     <div className="flex min-h-screen w-full flex-col items-center bg-background text-foreground">
       <header className="w-full max-w-5xl px-4 py-8 md:py-12">
-        <div className="flex items-center gap-4">
-          <MoodifyLogo className="h-12 w-12 text-primary" />
-          <div>
-            <h1 className="text-4xl font-headline font-bold tracking-tight text-primary">
-              Moodify
-            </h1>
-            <p className="text-muted-foreground">
-              Your personal AI-powered music curator.
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+                <MoodifyLogo className="h-12 w-12 text-primary" />
+                <div>
+                    <h1 className="text-4xl font-headline font-bold tracking-tight text-primary">
+                    Moodify
+                    </h1>
+                    <p className="text-muted-foreground">
+                    Your personal AI-powered music curator.
+                    </p>
+                </div>
+            </div>
+            <ThemeToggle />
         </div>
       </header>
 
