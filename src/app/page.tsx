@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle } from "lucide-react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { Camera, Clapperboard, FileImage, Loader2, Music, Wand2, RefreshCw, Upload, AlertCircle, BarChart } from "lucide-react";
 
 import { getMusicRecommendations, getMusicRecommendationsFromImage, type ActionState } from "@/app/actions";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { RecommendationSkeleton } from "@/components/loading-skeletons";
 import { MoodifyLogo } from "@/components/icons";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { MoodAnalysis } from "@/components/mood-analysis";
 
 const initialState: ActionState = {
   songs: undefined,
@@ -51,6 +52,7 @@ export default function Home() {
   const state = textState.songs || textState.error ? textState : imageState;
 
   const [activeTab, setActiveTab] = useState("text");
+  const [showAnalysis, setShowAnalysis] = useState(false);
 
   const [hasCameraPermission, setHasCameraPermission] = useState<boolean | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -69,6 +71,13 @@ export default function Home() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab]);
+  
+  useEffect(() => {
+    if (!state.songs) {
+      setShowAnalysis(false);
+    }
+  }, [state.songs]);
+
 
   const getCameraPermission = async () => {
     try {
@@ -112,7 +121,6 @@ export default function Home() {
         const dataUri = reader.result as string;
         setImagePreview(dataUri);
         imageUploadDataUriRef.current.value = dataUri;
-        imageUploadFormRef.current.requestSubmit();
       };
       reader.readAsDataURL(file);
     }
@@ -277,6 +285,17 @@ export default function Home() {
                       <SongCard key={song.id} song={song} />
                     ))}
                   </div>
+                   <div className="mt-6 flex justify-center">
+                    <Button variant="outline" onClick={() => setShowAnalysis(!showAnalysis)}>
+                      <BarChart className="mr-2 h-4 w-4" />
+                      {showAnalysis ? 'Hide' : 'Analyze'} Mood
+                    </Button>
+                  </div>
+                  {showAnalysis && state.songs && (
+                    <div className="mt-6">
+                      <MoodAnalysis songs={state.songs} />
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-card/50 py-20 text-center">
