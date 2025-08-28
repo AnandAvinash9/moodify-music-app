@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect, useActionState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Send, X, Bot, User, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { getChatbotResponse } from "@/app/actions";
 import type { ChatbotMessage } from "@/ai/flows/mood-chatbot";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
+import { Avatar, AvatarFallback } from "./ui/avatar";
 
 interface ChatbotProps {
   isOpen: boolean;
@@ -25,6 +25,7 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
   const [input, setInput] = useState("");
   const [isPending, setIsPending] = useState(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (scrollAreaRef.current) {
@@ -34,6 +35,15 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
       });
     }
   }, [messages]);
+
+  useEffect(() => {
+    if (isOpen) {
+        // slight delay to allow dialog to render
+        setTimeout(() => {
+            inputRef.current?.focus();
+        }, 100)
+    }
+  }, [isOpen])
   
   const handleSend = async () => {
     if (input.trim() === "") return;
@@ -114,6 +124,7 @@ export function Chatbot({ isOpen, onOpenChange }: ChatbotProps) {
             className="flex items-center gap-2"
           >
             <Input
+              ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Type your message..."
