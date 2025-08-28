@@ -8,7 +8,6 @@ import { analyzeImage } from '@/ai/flows/analyze-image';
 
 const textInputSchema = z.object({
   text: z.string().min(10, { message: 'Please enter a little more about how you feel.' }),
-  timeOfDay: z.enum(['day', 'night']),
 });
 
 const imageInputSchema = z.object({
@@ -36,10 +35,10 @@ const emotionMap: { [key: string]: string } = {
   chill: 'chill',
 };
 
-async function getRecommendations(emotion: string, sourceEmotion?: string, timeOfDay: 'day' | 'night' = 'day'): Promise<ActionState> {
+async function getRecommendations(emotion: string, sourceEmotion?: string): Promise<ActionState> {
     try {
         const mappedEmotion = emotionMap[emotion.toLowerCase()] || 'chill';
-        const musicRecommendation = await recommendMusic({ emotion: mappedEmotion, timeOfDay });
+        const musicRecommendation = await recommendMusic({ emotion: mappedEmotion });
 
         if (!musicRecommendation.playlist || musicRecommendation.playlist.length === 0) {
             return { error: "Couldn't find any songs for your mood. Try expressing yourself differently!" };
@@ -77,12 +76,11 @@ export async function getMusicRecommendations(prevState: ActionState, formData: 
 
   const validatedFields = textInputSchema.safeParse({
     text: formData.get('text'),
-    timeOfDay: formData.get('timeOfDay'),
   });
 
   if (!validatedFields.success) {
     return {
-      error: validatedFields.error.flatten().fieldErrors.text?.[0] || validatedFields.error.flatten().fieldErrors.timeOfDay?.[0],
+      error: validatedFields.error.flatten().fieldErrors.text?.[0],
     };
   }
 
@@ -96,7 +94,7 @@ export async function getMusicRecommendations(prevState: ActionState, formData: 
         }
     });
     if (!sentimentResult) return { error: 'Could not analyze sentiment.'}
-    return await getRecommendations(sentimentResult.sentiment, sentimentResult.sentiment, validatedFields.data.timeOfDay);
+    return await getRecommendations(sentimentResult.sentiment, sentimentResult.sentiment);
 
   } catch (e) {
     console.error(e);

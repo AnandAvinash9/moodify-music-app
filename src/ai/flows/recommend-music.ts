@@ -49,7 +49,6 @@ const findMusicByGenre = ai.defineTool(
 
 const RecommendMusicInputSchema = z.object({
   emotion: z.string().describe('The emotion detected from the user input.'),
-  timeOfDay: z.enum(['day', 'night']).describe('The time of day, either day or night.'),
 });
 export type RecommendMusicInput = z.infer<typeof RecommendMusicInputSchema>;
 
@@ -69,9 +68,9 @@ const prompt = ai.definePrompt({
   input: {schema: RecommendMusicInputSchema},
   output: {schema: RecommendMusicOutputSchema},
   tools: [findMusicByGenre, findMusicByMood],
-  prompt: `You are a music recommendation expert. Your goal is to create a playlist of 5 songs for the user based on their emotion and the time of day.
+  prompt: `You are a music recommendation expert. Your goal is to create a playlist of 5 songs for the user based on their emotion.
 
-  1.  First, determine a suitable music genre and mood for the detected emotion: {{{emotion}}}. Take into account the time of day: {{{timeOfDay}}}. For example, 'night' might suggest calmer genres, while 'day' could be more energetic.
+  1.  First, determine a suitable music genre and mood for the detected emotion: {{{emotion}}}.
   2.  Next, use the tools provided (findMusicByGenre or findMusicByMood) to find songs. You can use one or both tools to gather enough songs.
   3.  Finally, select exactly 5 songs from the results to create the final playlist.
   4.  Return the genre, mood, and the final playlist of 5 songs.
