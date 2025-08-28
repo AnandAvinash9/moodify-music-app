@@ -49,6 +49,7 @@ export default function Home() {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const imageFormRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageDataUriRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (activeTab === "camera" && hasCameraPermission === null) {
@@ -76,7 +77,7 @@ export default function Home() {
   };
 
   const handleCapture = () => {
-    if (videoRef.current && imageFormRef.current) {
+    if (videoRef.current && imageFormRef.current && imageDataUriRef.current) {
       const canvas = document.createElement("canvas");
       canvas.width = videoRef.current.videoWidth;
       canvas.height = videoRef.current.videoHeight;
@@ -85,48 +86,23 @@ export default function Home() {
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUri = canvas.toDataURL("image/jpeg");
         
-        const formData = new FormData();
-        formData.set('imageDataUri', dataUri);
-        imageFormAction(formData);
+        imageDataUriRef.current.value = dataUri;
+        imageFormRef.current.requestSubmit();
       }
     }
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && imageFormRef.current) {
+    if (file && imageFormRef.current && imageDataUriRef.current) {
       const reader = new FileReader();
       reader.onloadend = () => {
         const dataUri = reader.result as string;
         setImagePreview(dataUri);
-        // We now submit the form, which will trigger the action correctly.
-        imageFormRef.current?.requestSubmit();
+        imageDataUriRef.current.value = dataUri;
+        imageFormRef.current.requestSubmit();
       };
       reader.readAsDataURL(file);
-    }
-  };
-
-  const onImageFormAction = (formData: FormData) => {
-    const fileInput = fileInputRef.current;
-    const imageForm = imageFormRef.current;
-  
-    if (!fileInput || !imageForm) return;
-  
-    const file = fileInput.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const dataUri = reader.result as string;
-        const newFormData = new FormData(imageForm);
-        newFormData.set('imageDataUri', dataUri);
-        imageFormAction(newFormData);
-      };
-      reader.readAsDataURL(file);
-    } else {
-        const imageDataUri = formData.get('imageDataUri') as string;
-        if (imageDataUri) {
-            imageFormAction(formData);
-        }
     }
   };
 
@@ -226,9 +202,9 @@ export default function Home() {
                 </TabsContent>
 
                 <TabsContent value="image" className="mt-6">
-                    <form ref={imageFormRef} action={onImageFormAction} className="flex flex-col items-center gap-4">
+                    <form ref={imageFormRef} action={imageFormAction} className="flex flex-col items-center gap-4">
                     <input type="file" name="imageFile" accept="image/*" ref={fileInputRef} onChange={handleFileChange} className="hidden" />
-                    <input type="hidden" name="imageDataUri" />
+                    <input type="hidden" name="imageDataUri" ref={imageDataUriRef} />
                     <div 
                         className="w-full max-w-md aspect-video bg-muted rounded-md flex items-center justify-center cursor-pointer border-2 border-dashed"
                         onClick={() => fileInputRef.current?.click()}
@@ -247,7 +223,12 @@ export default function Home() {
                         {imageState.error}
                     </p>
                     {imagePreview && (
-                        <SubmitButton isPending={isImagePending} />
+                        <div className="w-full md:w-auto">
+                            <Button size="lg" className="w-full md:w-auto" disabled={isImagePending}>
+                                <Loader2 className={`mr-2 h-5 w-5 ${isImagePending ? 'animate-spin' : 'hidden'}`} />
+                                {isImagePending ? "Analyzing..." : "Waiting for file..."}
+                            </Button>
+                        </div>
                     )}
                     </form>
                 </TabsContent>
