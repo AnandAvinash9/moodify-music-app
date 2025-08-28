@@ -59,6 +59,7 @@ export default function Home() {
   const { toast } = useToast();
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [capturedImage, setCapturedImage] = useState<string | null>(null);
   const imageUploadFormRef = useRef<HTMLFormElement>(null);
   const cameraCaptureFormRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -66,18 +67,29 @@ export default function Home() {
   const cameraCaptureDataUriRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (activeTab === "camera" && hasCameraPermission === null) {
+    if (activeTab === "camera" && hasCameraPermission === null && !capturedImage) {
       getCameraPermission();
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  }, [activeTab, capturedImage]);
   
   useEffect(() => {
     if (!state.songs) {
       setShowAnalysis(false);
     }
-  }, [state.songs]);
+    if (state.songs || state.error) {
+        setCapturedImage(null);
+        setImagePreview(null);
+    }
+  }, [state.songs, state.error]);
 
+  const stopCameraStream = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      const stream = videoRef.current.srcObject as MediaStream;
+      stream.getTracks().forEach(track => track.stop());
+      videoRef.current.srcObject = null;
+    }
+  };
 
   const getCameraPermission = async () => {
     try {
@@ -107,10 +119,18 @@ export default function Home() {
         context.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
         const dataUri = canvas.toDataURL("image/jpeg");
         
+        setCapturedImage(dataUri);
+        stopCameraStream();
+
         cameraCaptureDataUriRef.current.value = dataUri;
         cameraCaptureFormRef.current.requestSubmit();
       }
     }
+  };
+  
+  const handleRetake = () => {
+    setCapturedImage(null);
+    setHasCameraPermission(null);
   };
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -190,8 +210,12 @@ export default function Home() {
                 <TabsContent value="camera" className="mt-6">
                     <div className="flex flex-col items-center gap-4">
                         <div className="relative w-full max-w-md aspect-video bg-muted rounded-md overflow-hidden">
-                            <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
-                            {hasCameraPermission === false && (
+                            {capturedImage ? (
+                                <Image src={capturedImage} alt="Captured mood" layout="fill" objectFit="cover" />
+                            ) : (
+                                <video ref={videoRef} className="w-full h-full object-cover" autoPlay muted playsInline />
+                            )}
+                            {hasCameraPermission === false && !capturedImage && (
                                 <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50">
                                     <AlertCircle className="h-12 w-12 text-destructive" />
                                     <p className="mt-2 text-center text-white">Camera access is required.</p>
@@ -205,19 +229,27 @@ export default function Home() {
                         <p className="text-sm text-destructive min-h-[20px] text-center md:text-left">
                             {imageState.error}
                         </p>
-                        <Button size="lg" onClick={handleCapture} disabled={isImagePending || !hasCameraPermission}>
-                            {isImagePending ? (
-                                <>
+                        <div className="flex gap-4">
+                        {capturedImage || isImagePending ? (
+                            isImagePending && (
+                                <Button size="lg" disabled>
                                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                                     Analyzing...
-                                </>
-                            ) : (
-                                <>
-                                    <Camera className="mr-2 h-5 w-5" />
-                                    Capture Mood
-                                </>
-                            )}
-                        </Button>
+                                </Button>
+                            )
+                        ) : (
+                            <Button size="lg" onClick={handleCapture} disabled={isImagePending || !hasCameraPermission}>
+                                <Camera className="mr-2 h-5 w-5" />
+                                Capture Mood
+                            </Button>
+                        )}
+                        {(capturedImage || imageState.error) && !isImagePending && (
+                            <Button size="lg" variant="outline" onClick={handleRetake}>
+                                <RefreshCw className="mr-2 h-5 w-5" />
+                                Retake
+                            </Button>
+                        )}
+                        </div>
                     </div>
                      <form ref={cameraCaptureFormRef} action={imageFormAction} className="hidden">
                         <input type="hidden" name="imageDataUri" ref={cameraCaptureDataUriRef} />
@@ -251,7 +283,7 @@ export default function Home() {
                             Generate Playlist
                          </Button>
                     )}
-                    {isImagePending && (
+                    {isImagePending && imagePreview && (
                         <div className="w-full md:w-auto">
                             <Button size="lg" className="w-full md:w-auto" disabled>
                                 <Loader2 className="mr-2 h-5 w-5 animate-spin" />
