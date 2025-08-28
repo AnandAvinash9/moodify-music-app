@@ -2,8 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { analyzeSentiment } from '@/ai/flows/analyze-sentiment';
-import { mapEmotionToMusic } from '@/ai/flows/map-emotion-to-music';
+import { recommendMusic } from '@/ai/flows/recommend-music';
 import { songs, type Song } from '@/lib/music-data';
 import { analyzeImage } from '@/ai/flows/analyze-image';
 import { moodChatbot, type ChatbotMessage } from '@/ai/flows/mood-chatbot';
@@ -44,28 +43,20 @@ const emotionMap: { [key: string]: string } = {
   chill: 'chill',
 };
 
-async function recommendMusic(emotion: string, sourceEmotion?: string): Promise<ActionState> {
+async function getRecommendations(emotion: string, sourceEmotion?: string): Promise<ActionState> {
     try {
         const mappedEmotion = emotionMap[emotion.toLowerCase()] || 'chill';
-        const musicMapping = await mapEmotionToMusic({ emotion: mappedEmotion });
+        const musicRecommendation = await recommendMusic({ emotion: mappedEmotion });
 
-        let recommendedSongs = songs.filter(
-            song => song.genre.toLowerCase() === musicMapping.genre.toLowerCase()
-        );
-
-        if (recommendedSongs.length < 5) {
-            const moodSongs = songs.filter(
-                song => song.mood.toLowerCase() === musicMapping.mood.toLowerCase() && !recommendedSongs.find(rs => rs.id === song.id)
-            );
-            recommendedSongs = [...recommendedSongs, ...moodSongs];
+        if (!musicRecommendation.playlist || musicRecommendation.playlist.length === 0) {
+            return { error: "Couldn't find any songs for your mood. Try expressing yourself differently!" };
         }
         
-        if (recommendedSongs.length === 0) {
-            recommendedSongs = songs.filter(
-                song => song.mood.toLowerCase() === musicMapping.mood.toLowerCase()
-            );
-        }
-        
+        const recommendedSongs = musicRecommendation.playlist.map(songTitle => {
+            return songs.find(s => s.title.toLowerCase() === songTitle.toLowerCase());
+        }).filter((s): s is Song => s !== undefined);
+
+
         if (recommendedSongs.length === 0) {
             return { error: "Couldn't find any songs for your mood. Try expressing yourself differently!" };
         }
@@ -73,7 +64,7 @@ async function recommendMusic(emotion: string, sourceEmotion?: string): Promise<
         const shuffled = recommendedSongs.sort(() => 0.5 - Math.random());
         const selectedSongs = shuffled.slice(0, 5);
 
-        return { songs: selectedSongs, genre: musicMapping.genre, mood: musicMapping.mood, emotion: sourceEmotion };
+        return { songs: selectedSongs, genre: musicRecommendation.genre, mood: musicRecommendation.mood, emotion: sourceEmotion };
 
     } catch (e) {
         console.error(e);
@@ -96,8 +87,16 @@ export async function getMusicRecommendations(prevState: ActionState, formData: 
   }
 
   try {
-    const sentimentResult = await analyzeSentiment({ text: validatedFields.data.text });
-    return await recommendMusic(sentimentResult.sentiment, sentimentResult.sentiment);
+    const { output: sentimentResult } = await ai.generate({
+        prompt: `Analyze the sentiment of this text and classify it as positive, negative, or neutral. Text: ${validatedFields.data.text}`,
+        output: {
+            schema: z.object({
+                sentiment: z.string(),
+            })
+        }
+    });
+    if (!sentimentResult) return { error: 'Could not analyze sentiment.'}
+    return await getRecommendations(sentimentResult.sentiment, sentimentResult.sentiment);
 
   } catch (e) {
     console.error(e);
@@ -128,7 +127,7 @@ export async function getMusicRecommendationsFromImage(prevState: ActionState, f
   
     try {
       const imageAnalysisResult = await analyzeImage({ photoDataUri: validatedFields.data.imageDataUri });
-      return await recommendMusic(imageAnalysisResult.emotion, imageAnalysisResult.emotion);
+      return await getRecommendations(imageAnalysisResult.emotion, imageAnalysisResult.emotion);
   
     } catch (e) {
       console.error(e);
@@ -151,3 +150,5 @@ export async function getChatbotResponse(messages: ChatbotMessage[]): Promise<st
     return 'Sorry, I had trouble connecting to the AI. Please try again in a moment.';
   }
 }
+
+import { ai } from '@/ai/genkit';
