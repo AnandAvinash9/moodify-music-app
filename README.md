@@ -62,30 +62,31 @@ npm run dev
 
 Once both processes are running, you can open your web browser and navigate to [http://localhost:9002](http://localhost:9002) to see the application in action.
 
-## Deployment
+## Deployment with Netlify
 
-To deploy your application to the web, you can use a platform like [Vercel](https://vercel.com/), which is optimized for Next.js applications.
+To deploy your application to the web, you can use a platform like [Netlify](https://www.netlify.com/), which offers a great experience for Next.js applications.
 
 ### Step 1: Push Your Project to GitHub
 
-If you haven't already, push your project code to a GitHub repository.
+If you haven't already, make sure your project code is pushed to a GitHub repository.
 
-### Step 2: Deploy on Vercel
+### Step 2: Deploy on Netlify
 
-1.  **Sign up or Log in:** Go to [Vercel](https://vercel.com/) and create an account or log in with your GitHub account.
+1.  **Sign up or Log in:** Go to [Netlify](https://app.netlify.com/signup) and create an account or log in with your GitHub account.
 
 2.  **Import Project:**
-    *   From your Vercel dashboard, click on **"Add New..."** and select **"Project"**.
-    *   Find your GitHub repository in the list and click **"Import"**.
+    *   From your Netlify dashboard, click on **"Add new site"** and select **"Import an existing project"**.
+    *   Connect to GitHub and authorize Netlify.
+    *   Choose your GitHub repository from the list.
 
 3.  **Configure Project:**
-    *   Vercel will automatically detect that it's a Next.js project and set up the build commands correctly. You don't need to change any build settings.
-    *   Go to the **"Environment Variables"** section.
-    *   Add your Gemini API key. For the **Name**, use `GEMINI_API_KEY`. For the **Value**, paste the key you got from Google AI Studio.
-    *   Click **"Add"**.
+    *   Netlify will automatically detect that it's a Next.js project and set up the build commands correctly. You shouldn't need to change any build settings.
+    *   Go to the **"Advanced build settings"** or **"Environment variables"** section.
+    *   Click **"New variable"** to add your Gemini API key.
+    *   For the **Key**, use `GEMINI_API_KEY`. For the **Value**, paste the key you got from Google AI Studio.
 
 4.  **Deploy:**
-    *   Click the **"Deploy"** button.
-    *   Vercel will build and deploy your application. Once it's finished, you'll get a public URL where you can see your live app.
+    *   Click the **"Deploy site"** button.
+    *   Netlify will start building and deploying your application. Once it's finished, you'll get a public URL where you can see your live app.
 
-That's it! Your application will be live on the internet. Vercel will also automatically redeploy your app every time you push a new change to your GitHub repository.
+That's it! Your application will be live on the internet. Netlify will also automatically redeploy your app every time you push a new change to your GitHub repository.
