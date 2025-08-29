@@ -12,6 +12,7 @@ To run this project on your local machine, please follow the steps below.
 
 *   [Node.js](https://nodejs.org/) (v20 or later)
 *   [npm](https://www.npmjs.com/) (which comes with Node.js)
+*   [Git](https://git-scm.com/)
 
 ### 1. Get a Gemini API Key
 
@@ -60,3 +61,31 @@ npm run dev
 ```
 
 Once both processes are running, you can open your web browser and navigate to [http://localhost:9002](http://localhost:9002) to see the application in action.
+
+## Deployment
+
+To deploy your application to the web, you can use a platform like [Vercel](https://vercel.com/), which is optimized for Next.js applications.
+
+### Step 1: Push Your Project to GitHub
+
+If you haven't already, push your project code to a GitHub repository.
+
+### Step 2: Deploy on Vercel
+
+1.  **Sign up or Log in:** Go to [Vercel](https://vercel.com/) and create an account or log in with your GitHub account.
+
+2.  **Import Project:**
+    *   From your Vercel dashboard, click on **"Add New..."** and select **"Project"**.
+    *   Find your GitHub repository in the list and click **"Import"**.
+
+3.  **Configure Project:**
+    *   Vercel will automatically detect that it's a Next.js project and set up the build commands correctly. You don't need to change any build settings.
+    *   Go to the **"Environment Variables"** section.
+    *   Add your Gemini API key. For the **Name**, use `GEMINI_API_KEY`. For the **Value**, paste the key you got from Google AI Studio.
+    *   Click **"Add"**.
+
+4.  **Deploy:**
+    *   Click the **"Deploy"** button.
+    *   Vercel will build and deploy your application. Once it's finished, you'll get a public URL where you can see your live app.
+
+That's it! Your application will be live on the internet. Vercel will also automatically redeploy your app every time you push a new change to your GitHub repository.
