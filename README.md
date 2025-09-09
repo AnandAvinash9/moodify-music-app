@@ -89,4 +89,4 @@ If you haven't already, make sure your project code is pushed to a GitHub reposi
     *   Click the **"Deploy site"** button.
     *   Netlify will start building and deploying your application. Once it's finished, you'll get a public URL where you can see your live app.
 
-That's it! Your application will be live on the internet. Netlify will also automatically redeploy your app every time you push a new change to your GitHub repository.
+
